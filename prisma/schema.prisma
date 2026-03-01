@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Personnel {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  rank      String   @default("")
+  createdAt DateTime @default(now())
+
+  duties DutyAssignment[]
+}
+
+model Schedule {
+  id        String   @id @default(cuid())
+  month     Int
+  year      Int
+  title     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  slots DutySlot[]
+
+  @@unique([month, year])
+}
+
+model DutySlot {
+  id         String   @id @default(cuid())
+  scheduleId String
+  date       String   // YYYY-MM-DD
+  slotIndex  Int      // 0-11 (00-02, 02-04, ..., 22-24)
+  isHighWeight Boolean @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  schedule    Schedule         @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  assignments DutyAssignment[]
+
+  @@unique([scheduleId, date, slotIndex])
+}
+
+model DutyAssignment {
+  id          String   @id @default(cuid())
+  slotId      String
+  personnelId String
+  position    Int      // 1 or 2
+  createdAt   DateTime @default(now())
+
+  slot      DutySlot  @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  personnel Personnel @relation(fields: [personnelId], references: [id], onDelete: Cascade)
+
+  @@unique([slotId, position])
+  @@unique([slotId, personnelId])
+}
